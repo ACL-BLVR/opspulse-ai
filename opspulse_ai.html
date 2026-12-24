@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsPulse AI — Operations & CRM Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+    .kanban-dropzone.drag-over {
+      background-color: rgba(99, 102, 241, 0.10);
+      border-color: rgba(99, 102, 241, 0.65);
+    }
+
+    .card-dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+
+    .drawer-enter {
+      animation: slideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0.6; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .toast-enter {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+
+    @keyframes fadeSlideUp {
+      from { transform: translateY(14px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased transition-colors duration-200">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+          <i data-lucide="activity" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base sm:text-lg tracking-tight">OpsPulse <span class="text-indigo-500">AI</span></span>
+            <span id="connection-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="connection-badge-text" data-i18n="liveDemoBadge">Demo Interactivo</span>
+            </span>
+          </div>
+          <p class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 truncate" data-i18n="subtitle">
+            Centro de Comando de Operaciones & CRM Inteligente
+          </p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <!-- Language Toggle -->
+        <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 p-0.5">
+          <button id="btn-lang-es" onclick="setLanguage('es')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all">ES</button>
+          <button id="btn-lang-en" onclick="setLanguage('en')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all">EN</button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" title="Toggle Theme" class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors">
+          <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Export CSV -->
+        <button onclick="exportToCSV()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-500"></i>
+          <span data-i18n="exportCsv">Exportar CSV</span>
+        </button>
+
+        <!-- Reset Demo -->
+        <button onclick="resetDemoData()" title="Reset Demo Data" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span data-i18n="resetDemo">Reiniciar</span>
+        </button>
+
+        <!-- New Operation CTA -->
+        <button onclick="openNewDealModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/25 transition-all">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span data-i18n="newOperation">Nueva Operación</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTAINER ==================== -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- KPI METRICS ROW -->
+    <section id="kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Populated dynamically -->
+    </section>
+
+    <!-- TOOLBAR: VIEW TABS + SEARCH + SLA FILTERS -->
+    <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3">
+      <!-- View Tabs -->
+      <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-950/70 p-1 rounded-lg w-full lg:w-auto overflow-x-auto">
+        <button onclick="setView('kanban')" id="tab-kanban" class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="kanban" class="w-3.5 h-3.5"></i>
+          <span data-i18n="tabKanban">Tablero Kanban</span>
+        </button>
+        <button onclick="setView('analytics')" id="tab-analytics" class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+          <span data-i18n="tabAnalytics">Analítica & SLA</span>
+        </button>
+        <button onclick="setView('api')" id="tab-api" class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+          <span data-i18n="tabApi">Python API Schema</span>
+        </button>
+      </div>
+
+      <!-- Search & Filter Chips -->
+      <div id="kanban-controls" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 lg:max-w-xl justify-end">
+        <div class="relative flex-1 sm:max-w-xs">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            id="search-input"
+            type="text"
+            oninput="renderAll()"
+            data-i18n-placeholder="searchPlaceholder"
+            placeholder="Buscar empresa, contacto o tag..."
+            class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
+          />
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button onclick="setSlaFilter('all')" id="filter-all" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors" data-i18n="filterAll">Todos</button>
+          <button onclick="setSlaFilter('risk')" id="filter-risk" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+            <span data-i18n="filterRisk">Riesgo SLA</span>
+          </button>
+          <button onclick="setSlaFilter('critical')" id="filter-critical" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+            <span data-i18n="filterCritical">Críticos</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: KANBAN BOARD ==================== -->
+    <section id="view-kanban" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+      <!-- Columns generated dynamically -->
+    </section>
+
+    <!-- ==================== VIEW 2: ANALYTICS & SLA ==================== -->
+    <section id="view-analytics" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Pipeline Value by Stage -->
+        <div class="bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-sm" data-i18n="pipelineDistTitle">Distribución del Pipeline por Etapa</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="pipelineDistSub">Valor acumulado en USD y cantidad de operaciones</p>
+            </div>
+            <i data-lucide="layers" class="w-4 h-4 text-indigo-500"></i>
+          </div>
+          <div id="analytics-stage-bars" class="space-y-4"></div>
+        </div>
+
+        <!-- Lead Scoring Formula & Summary -->
+        <div class="bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-sm" data-i18n="topPriorityTitle">Ranking de Prioridad (Lead Score Engine)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="topPrioritySub">Ordenado automáticamente por algoritmo determinístico en Python</p>
+            </div>
+            <i data-lucide="cpu" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <div id="analytics-score-ranking" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- SLA Bottleneck Radar Table -->
+      <div class="bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div class="p-5 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm flex items-center gap-2">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i>
+              <span data-i18n="bottleneckRadarTitle">Radar Automático de Cuellos de Botella (SLA &gt; 4 días)</span>
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="bottleneckRadarSub">Operaciones activas que requieren seguimiento inmediato para proteger ingresos</p>
+          </div>
+          <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors self-start">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-500"></i>
+            <span data-i18n="downloadExecCsv">Descargar Reporte CSV</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200/80 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/40">
+                <th class="py-3 px-4 font-semibold" data-i18n="colCompany">Empresa / ID</th>
+                <th class="py-3 px-4 font-semibold" data-i18n="colStage">Etapa</th>
+                <th class="py-3 px-4 font-semibold" data-i18n="colValue">Valor</th>
+                <th class="py-3 px-4 font-semibold" data-i18n="colInactive">Inactividad</th>
+                <th class="py-3 px-4 font-semibold" data-i18n="colScore">Lead Score</th>
+                <th class="py-3 px-4 font-semibold text-right" data-i18n="colActions">Acción Rápida</th>
+              </tr>
+            </thead>
+            <tbody id="analytics-bottleneck-tbody" class="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-xs">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: PYTHON API SCHEMA ==================== -->
+    <section id="view-api" class="hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 mb-2">
+              FastAPI + Pydantic v2 + SQLite3
+            </div>
+            <h2 class="text-lg font-bold" data-i18n="apiTitle">Arquitectura Backend en Python (REST API)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" data-i18n="apiDesc">
+              Este tablero consume directamente el servidor FastAPI (main.py) con persistencia real en SQLite, validación estricta y documentación Swagger automática.
+            </p>
+          </div>
+          <a href="/docs" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20 transition-all shrink-0 self-start">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span data-i18n="openSwagger">Abrir Swagger UI (/docs)</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-5">
+          <!-- Endpoints list -->
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3" data-i18n="apiEndpointsTitle">Endpoints Disponibles</h3>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">GET</span>
+              <code class="text-xs font-mono text-slate-800 dark:text-slate-200">/api/v1/operations</code>
+              <span class="text-[11px] text-slate-500 ml-auto hidden sm:inline">KPIs + Lead Scores</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">POST</span>
+              <code class="text-xs font-mono text-slate-800 dark:text-slate-200">/api/v1/operations</code>
+              <span class="text-[11px] text-slate-500 ml-auto hidden sm:inline">Create + SQLite Insert</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">PATCH</span>
+              <code class="text-xs font-mono text-slate-800 dark:text-slate-200">/api/v1/operations/{id}</code>
+              <span class="text-[11px] text-slate-500 ml-auto hidden sm:inline">Move Stage / SLA Update</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-violet-500/15 text-violet-600 dark:text-violet-400">POST</span>
+              <code class="text-xs font-mono text-slate-800 dark:text-slate-200">/api/v1/copilot/analyze</code>
+              <span class="text-[11px] text-slate-500 ml-auto hidden sm:inline">Bilingual Copilot EN/ES</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center gap-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">GET</span>
+              <code class="text-xs font-mono text-slate-800 dark:text-slate-200">/api/v1/reports/export.csv</code>
+              <span class="text-[11px] text-slate-500 ml-auto hidden sm:inline">UTF-8 CSV Stream</span>
+            </div>
+          </div>
+
+          <!-- Live JSON Preview -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400" data-i18n="apiLivePayload">Payload JSON en Vivo</h3>
+              <span id="api-engine-status" class="text-[11px] font-mono text-emerald-500">python-fastapi-sqlite</span>
+            </div>
+            <pre id="api-json-preview" class="p-4 rounded-xl bg-slate-950 text-emerald-300 font-mono text-[11px] leading-relaxed overflow-auto max-h-72 border border-slate-800"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SLIDE-OVER DETAIL & COPILOT DRAWER ==================== -->
+  <div id="deal-drawer-backdrop" onclick="closeDrawer()" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs hidden"></div>
+  <aside id="deal-drawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-lg bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl hidden flex-col">
+    <!-- Drawer Header -->
+    <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 mb-1">
+          <span id="drawer-id" class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">OPS-1042</span>
+          <span id="drawer-sla-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full"></span>
+        </div>
+        <h2 id="drawer-company" class="text-lg font-bold truncate">Company Name</h2>
+        <p id="drawer-contact-line" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+      </div>
+      <button onclick="closeDrawer()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Drawer Body -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <!-- Quick Telemetry Cards -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <p class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold" data-i18n="drawerScore">Lead Score</p>
+          <p id="drawer-score" class="text-xl font-extrabold text-indigo-500 mt-0.5">85</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <p class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold" data-i18n="drawerValue">Valor USD</p>
+          <p id="drawer-value" class="text-xl font-extrabold text-emerald-500 mt-0.5">$38,500</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <p class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold" data-i18n="drawerDays">Días Inactivo</p>
+          <div class="flex items-center justify-between mt-1">
+            <button onclick="adjustActiveDealDays(-1)" class="w-6 h-6 rounded bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-bold text-xs flex items-center justify-center">-</button>
+            <span id="drawer-days" class="text-base font-extrabold">6d</span>
+            <button onclick="adjustActiveDealDays(1)" class="w-6 h-6 rounded bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-bold text-xs flex items-center justify-center">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editable Stage & Notes -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="labelStage">Etapa del Pipeline</label>
+          <select id="drawer-stage-select" onchange="updateActiveDealField('stage', this.value)" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="lead" data-i18n="stageLead">Nuevo Lead</option>
+            <option value="negotiation" data-i18n="stageNegotiation">En Negociación</option>
+            <option value="active" data-i18n="stageActive">Operación Activa</option>
+            <option value="closed" data-i18n="stageClosed">Cerrado Ganado</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="labelOwner">Responsable</label>
+          <input id="drawer-owner-input" type="text" onchange="updateActiveDealField('owner', this.value)" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1" data-i18n="labelNotes">Contexto y Notas Operativas</label>
+        <textarea id="drawer-notes-input" rows="3" onchange="updateActiveDealField('notes', this.value)" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+      </div>
+
+      <!-- BILINGUAL AI COPILOT PANEL -->
+      <div class="rounded-xl border border-indigo-500/30 bg-gradient-to-br from-indigo-500/5 via-violet-500/5 to-cyan-500/5 p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold" data-i18n="copilotTitle">Copiloto Operativo Bilingüe</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="copilotSub">Diagnóstico SLA + Redacción automática de correo</p>
+            </div>
+          </div>
+          <span id="copilot-engine-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-500 hidden"></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-1" data-i18n="copilotOutputLang">Idioma de Salida</label>
+            <select id="copilot-lang" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950">
+              <option value="en">English (International)</option>
+              <option value="es">Español (LATAM/ES)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-1" data-i18n="copilotTone">Tono del Correo</label>
+            <select id="copilot-tone" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950">
+              <option value="executive" data-i18n="toneExec">Ejecutivo / Directo</option>
+              <option value="consultative" data-i18n="toneCons">Consultivo / Cercano</option>
+              <option value="urgent" data-i18n="toneUrg">Urgente (Destrabar SLA)</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btn-run-copilot" onclick="runCopilot()" class="w-full py-2.5 px-4 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition-all">
+          <i data-lucide="wand-2" class="w-4 h-4"></i>
+          <span data-i18n="copilotBtn">Generar Diagnóstico y Correo de Seguimiento</span>
+        </button>
+
+        <!-- Copilot Result Output -->
+        <div id="copilot-result" class="hidden space-y-3 pt-2 border-t border-indigo-500/20">
+          <div class="p-3 rounded-lg bg-white/80 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
+            <p class="text-[10px] uppercase font-bold text-indigo-500 mb-1" data-i18n="copilotSummaryLabel">Resumen Ejecutivo</p>
+            <p id="copilot-summary" class="text-xs leading-relaxed text-slate-700 dark:text-slate-200"></p>
+          </div>
+          <div class="p-3 rounded-lg bg-white/80 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
+            <p class="text-[10px] uppercase font-bold text-emerald-500 mb-1" data-i18n="copilotNextLabel">Siguiente Mejor Acción</p>
+            <p id="copilot-next" class="text-xs leading-relaxed text-slate-700 dark:text-slate-200"></p>
+          </div>
+          <div class="p-3 rounded-lg bg-white/80 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[10px] uppercase font-bold text-violet-500" data-i18n="copilotEmailLabel">Borrador de Correo</p>
+              <button onclick="copyCopilotEmail()" class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 transition-colors">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span data-i18n="copyEmail">Copiar</span>
+              </button>
+            </div>
+            <p id="copilot-subject" class="text-xs font-bold text-slate-800 dark:text-slate-100"></p>
+            <pre id="copilot-body" class="text-xs whitespace-pre-wrap font-sans leading-relaxed text-slate-600 dark:text-slate-300"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Footer -->
+    <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-950/50">
+      <button onclick="requestDeleteActiveDeal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        <span data-i18n="deleteOperation">Eliminar</span>
+      </button>
+      <button onclick="closeDrawer()" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition-opacity" data-i18n="doneBtn">Listo</button>
+    </div>
+  </aside>
+
+  <!-- ==================== NEW OPERATION MODAL ==================== -->
+  <div id="new-deal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-sm" data-i18n="modalNewTitle">Nueva Operación / Cliente</h3>
+        <button onclick="closeNewDealModal()" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="new-deal-form" onsubmit="handleCreateDeal(event)" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold mb-1" data-i18n="fieldCompany">Empresa *</label>
+          <input id="input-company" required type="text" placeholder="e.g. Nexus Cloud Corp" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1" data-i18n="fieldContact">Contacto *</label>
+            <input id="input-contact" required type="text" placeholder="Sarah Jenkins" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" data-i18n="fieldEmail">Email</label>
+            <input id="input-email" type="email" placeholder="sarah@nexus.io" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1" data-i18n="fieldValue">Valor Estimado (USD) *</label>
+            <input id="input-value" required type="number" min="0" step="100" value="12500" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" data-i18n="fieldStage">Etapa Inicial</label>
+            <select id="input-stage" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
+              <option value="lead" data-i18n="stageLead">Nuevo Lead</option>
+              <option value="negotiation" data-i18n="stageNegotiation">En Negociación</option>
+              <option value="active" data-i18n="stageActive">Operación Activa</option>
+              <option value="closed" data-i18n="stageClosed">Cerrado Ganado</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1" data-i18n="fieldOwner">Responsable</label>
+            <input id="input-owner" type="text" value="Alejandro Arcila" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" data-i18n="fieldTag">Categoría / Tag</label>
+            <input id="input-tag" type="text" value="Enterprise" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1" data-i18n="fieldNotes">Notas Iniciales</label>
+          <textarea id="input-notes" rows="2" placeholder="Contexto del cliente, próximos entregables..." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeNewDealModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" data-i18n="cancelBtn">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20" data-i18n="createBtn">Crear Operación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+      <div class="space-y-1">
+        <h3 id="confirm-title" class="font-bold text-sm">Confirmar</h3>
+        <p id="confirm-msg" class="text-xs text-slate-500 dark:text-slate-400"></p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" data-i18n="cancelBtn">Cancelar</button>
+        <button id="confirm-ok-btn" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white" data-i18n="confirmBtn">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. INITIAL DEMO DATA & INTERNATIONALIZATION (ES / EN)
+     *************************************************************************/
+    const INITIAL_DEALS = [
+      {
+        id: 'OPS-1042',
+        company: 'Vanguard Cloud Systems',
+        contact: 'Elena Rostova',
+        email: 'elena.rostova@vanguardcloud.io',
+        value: 38500,
+        stage: 'negotiation',
+        daysInactive: 6,
+        owner: 'Alejandro Arcila',
+        tag: 'Cloud Ops',
+        notes: 'Awaiting legal sign-off on DPA and SLA uptime guarantees (99.9%). CFO requested quarterly billing breakdown before Friday.'
+      },
+      {
+        id: 'OPS-1045',
+        company: 'Nordic Logistics Group',
+        contact: 'Henrik Lindqvist',
+        email: 'h.lindqvist@nordiclogistics.se',
+        value: 24000,
+        stage: 'active',
+        daysInactive: 9,
+        owner: 'Alejandro Arcila',
+        tag: 'Supply Chain',
+        notes: 'CRM automation pipeline live in staging, but webhook sync with ERP stalled due to missing API token from their IT team.'
+      },
+      {
+        id: 'OPS-1048',
+        company: 'Meridian FinTech Corp',
+        contact: 'Marcus Vance',
+        email: 'mvance@meridianfin.com',
+        value: 46000,
+        stage: 'active',
+        daysInactive: 1,
+        owner: 'Sofia Mendez',
+        tag: 'FinTech',
+        notes: 'Onboarding 14 remote support specialists. KPI dashboards validated; weekly executive sync scheduled for Thursday.'
+      },
+      {
+        id: 'OPS-1051',
+        company: 'Solara Health Tech',
+        contact: 'Dra. Camila Herrera',
+        email: 'cherrera@solarahealth.co',
+        value: 16500,
+        stage: 'lead',
+        daysInactive: 2,
+        owner: 'Alejandro Arcila',
+        tag: 'HealthTech',
+        notes: 'Inbound enterprise inquiry from LinkedIn. Looking to centralize bilingual patient support tickets and reduce response times by 40%.'
+      },
+      {
+        id: 'OPS-1053',
+        company: 'Kinetix AI Labs',
+        contact: "Liam O'Connor",
+        email: 'liam@kinetixlabs.ai',
+        value: 29000,
+        stage: 'negotiation',
+        daysInactive: 2,
+        owner: 'Sofia Mendez',
+        tag: 'AI SaaS',
+        notes: 'Technical discovery passed with flying colors. Comparing annual vs. semi-annual retainer for 24/7 bilingual operations coverage.'
+      },
+      {
+        id: 'OPS-1056',
+        company: 'BlueWave E-Commerce',
+        contact: 'Rachel Kim',
+        email: 'rkim@bluewavecommerce.us',
+        value: 11200,
+        stage: 'lead',
+        daysInactive: 5,
+        owner: 'Alejandro Arcila',
+        tag: 'E-Commerce',
+        notes: 'Requested proposal for Q1 customer operations audit and HubSpot cleanup. No reply since initial pricing deck was sent.'
+      },
+      {
+        id: 'OPS-1039',
+        company: 'Apex Remote Staffing',
+        contact: 'David Thorne',
+        email: 'd.thorne@apexstaffing.co.uk',
+        value: 32000,
+        stage: 'closed',
+        daysInactive: 0,
+        owner: 'Alejandro Arcila',
+        tag: 'Staffing',
+        notes: 'Annual contract signed! Kickoff completed, first milestone invoice settled, and reporting automation running smoothly.'
+      }
+    ];
+
+    const STAGES = [
+      { id: 'lead', i18nKey: 'stageLead', dot: 'bg-sky-500', badge: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+      { id: 'negotiation', i18nKey: 'stageNegotiation', dot: 'bg-amber-500', badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+      { id: 'active', i18nKey: 'stageActive', dot: 'bg-indigo-500', badge: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
+      { id: 'closed', i18nKey: 'stageClosed', dot: 'bg-emerald-500', badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' }
+    ];
+
+    const I18N = {
+      es: {
+        liveDemoBadge: 'Demo Interactivo',
+        subtitle: 'Centro de Comando de Operaciones & CRM Inteligente',
+        exportCsv: 'Exportar CSV',
+        resetDemo: 'Reiniciar',
+        newOperation: 'Nueva Operación',
+        tabKanban: 'Tablero Kanban',
+        tabAnalytics: 'Analítica & SLA',
+        tabApi: 'Python API Schema',
+        searchPlaceholder: 'Buscar empresa, contacto o tag...',
+        filterAll: 'Todos',
+        filterRisk: 'Riesgo SLA',
+        filterCritical: 'Críticos',
+        stageLead: 'Nuevo Lead',
+        stageNegotiation: 'En Negociación',
+        stageActive: 'Operación Activa',
+        stageClosed: 'Cerrado Ganado',
+        kpiPipeline: 'Pipeline Activo',
+        kpiPipelineSub: 'En curso (sin cerrados)',
+        kpiHealth: 'Salud Operativa SLA',
+        kpiHealthSub: 'Operaciones dentro de SLA',
+        kpiBottlenecks: 'Alertas de Atraso',
+        kpiBottlenecksSub: 'Requieren seguimiento hoy',
+        kpiClosed: 'Ingresos Cerrados',
+        kpiClosedSub: 'Score promedio:',
+        emptyCol: 'Sin operaciones en esta etapa',
+        daysNoAct: 'd sin actividad',
+        onTrack: 'Al día',
+        slaWarning: 'Riesgo SLA',
+        slaCritical: 'SLA Crítico',
+        slaOk: 'SLA Saludable',
+        pipelineDistTitle: 'Distribución del Pipeline por Etapa',
+        pipelineDistSub: 'Valor acumulado en USD y cantidad de operaciones',
+        topPriorityTitle: 'Ranking de Prioridad (Lead Score Engine)',
+        topPrioritySub: 'Ordenado automáticamente por algoritmo determinístico en Python',
+        bottleneckRadarTitle: 'Radar Automático de Cuellos de Botella (SLA > 4 días)',
+        bottleneckRadarSub: 'Operaciones activas que requieren seguimiento inmediato para proteger ingresos',
+        downloadExecCsv: 'Descargar Reporte CSV',
+        colCompany: 'Empresa / ID',
+        colStage: 'Etapa',
+        colValue: 'Valor',
+        colInactive: 'Inactividad',
+        colScore: 'Lead Score',
+        colActions: 'Acción Rápida',
+        markContacted: 'Marcar Contactado',
+        noBottlenecks: '¡Excelente! No hay cuellos de botella SLA activos.',
+        apiTitle: 'Arquitectura Backend en Python (REST API)',
+        apiDesc: 'Este tablero consume directamente el servidor FastAPI (main.py) con persistencia real en SQLite, validación estricta y documentación Swagger automática.',
+        openSwagger: 'Abrir Swagger UI (/docs)',
+        apiEndpointsTitle: 'Endpoints Disponibles',
+        apiLivePayload: 'Payload JSON en Vivo',
+        drawerScore: 'Lead Score',
+        drawerValue: 'Valor USD',
+        drawerDays: 'Días Inactivo',
+        labelStage: 'Etapa del Pipeline',
+        labelOwner: 'Responsable',
+        labelNotes: 'Contexto y Notas Operativas',
+        copilotTitle: 'Copiloto Operativo Bilingüe',
+        copilotSub: 'Diagnóstico SLA + Redacción automática de correo',
+        copilotOutputLang: 'Idioma de Salida',
+        copilotTone: 'Tono del Correo',
+        toneExec: 'Ejecutivo / Directo',
+        toneCons: 'Consultivo / Cercano',
+        toneUrg: 'Urgente (Destrabar SLA)',
+        copilotBtn: 'Generar Diagnóstico y Correo de Seguimiento',
+        copilotLoading: 'Analizando en Python...',
+        copilotSummaryLabel: 'Resumen Ejecutivo',
+        copilotNextLabel: 'Siguiente Mejor Acción',
+        copilotEmailLabel: 'Borrador de Correo',
+        copyEmail: 'Copiar',
+        deleteOperation: 'Eliminar',
+        doneBtn: 'Listo',
+        modalNewTitle: 'Nueva Operación / Cliente',
+        fieldCompany: 'Empresa *',
+        fieldContact: 'Contacto *',
+        fieldEmail: 'Email',
+        fieldValue: 'Valor Estimado (USD) *',
+        fieldStage: 'Etapa Inicial',
+        fieldOwner: 'Responsable',
+        fieldTag: 'Categoría / Tag',
+        fieldNotes: 'Notas Iniciales',
+        cancelBtn: 'Cancelar',
+        createBtn: 'Crear Operación',
+        confirmBtn: 'Confirmar',
+        confirmDeleteTitle: 'Eliminar Operación',
+        confirmDeleteMsg: '¿Seguro que deseas eliminar esta operación permanentemente de la base de datos?',
+        confirmResetTitle: 'Reiniciar Datos Demo',
+        confirmResetMsg: 'Esto restaurará las 7 operaciones internacionales de ejemplo en el tablero.',
+        toastMoved: 'Operación movida a',
+        toastResolved: 'SLA reiniciado a 0 días de inactividad',
+        toastCreated: 'Nueva operación guardada con éxito',
+        toastDeleted: 'Operación eliminada',
+        toastReset: 'Datos demo restaurados',
+        toastCopied: 'Correo copiado al portapapeles',
+        toastCsv: 'Reporte CSV descargado'
+      },
+      en: {
+        liveDemoBadge: 'Interactive Demo',
+        subtitle: 'Intelligent Operations & CRM Command Center',
+        exportCsv: 'Export CSV',
+        resetDemo: 'Reset',
+        newOperation: 'New Operation',
+        tabKanban: 'Kanban Board',
+        tabAnalytics: 'Analytics & SLA',
+        tabApi: 'Python API Schema',
+        searchPlaceholder: 'Search company, contact or tag...',
+        filterAll: 'All',
+        filterRisk: 'SLA Risk',
+        filterCritical: 'Critical',
+        stageLead: 'New Lead',
+        stageNegotiation: 'Negotiation',
+        stageActive: 'Active Ops',
+        stageClosed: 'Closed Won',
+        kpiPipeline: 'Active Pipeline',
+        kpiPipelineSub: 'Open deals in progress',
+        kpiHealth: 'SLA Operational Health',
+        kpiHealthSub: 'Operations within SLA',
+        kpiBottlenecks: 'SLA Bottlenecks',
+        kpiBottlenecksSub: 'Require follow-up today',
+        kpiClosed: 'Closed Revenue',
+        kpiClosedSub: 'Average score:',
+        emptyCol: 'No operations in this stage',
+        daysNoAct: 'd inactive',
+        onTrack: 'On track',
+        slaWarning: 'SLA Warning',
+        slaCritical: 'SLA Critical',
+        slaOk: 'SLA Healthy',
+        pipelineDistTitle: 'Pipeline Distribution by Stage',
+        pipelineDistSub: 'Cumulative USD value and operation volume',
+        topPriorityTitle: 'Priority Ranking (Lead Score Engine)',
+        topPrioritySub: 'Ranked automatically by the deterministic Python scoring engine',
+        bottleneckRadarTitle: 'Automated SLA Bottleneck Radar (> 4 days inactive)',
+        bottleneckRadarSub: 'Active operations needing immediate action to protect revenue',
+        downloadExecCsv: 'Download CSV Report',
+        colCompany: 'Company / ID',
+        colStage: 'Stage',
+        colValue: 'Value',
+        colInactive: 'Inactivity',
+        colScore: 'Lead Score',
+        colActions: 'Quick Action',
+        markContacted: 'Mark Contacted',
+        noBottlenecks: 'Great job! Zero active SLA bottlenecks detected.',
+        apiTitle: 'Python Backend Architecture (REST API)',
+        apiDesc: 'This workspace talks directly to the FastAPI server (main.py) with persistent SQLite storage, Pydantic validation, and live Swagger docs.',
+        openSwagger: 'Open Swagger UI (/docs)',
+        apiEndpointsTitle: 'Available Endpoints',
+        apiLivePayload: 'Live JSON Payload',
+        drawerScore: 'Lead Score',
+        drawerValue: 'USD Value',
+        drawerDays: 'Days Inactive',
+        labelStage: 'Pipeline Stage',
+        labelOwner: 'Account Owner',
+        labelNotes: 'Operational Context & Notes',
+        copilotTitle: 'Bilingual Operations Copilot',
+        copilotSub: 'SLA diagnosis + tailored follow-up email drafting',
+        copilotOutputLang: 'Output Language',
+        copilotTone: 'Email Tone',
+        toneExec: 'Executive / Direct',
+        toneCons: 'Consultative / Warm',
+        toneUrg: 'Urgent (Unblock SLA)',
+        copilotBtn: 'Generate Diagnosis & Follow-up Email',
+        copilotLoading: 'Analyzing via Python...',
+        copilotSummaryLabel: 'Executive Summary',
+        copilotNextLabel: 'Next Best Action',
+        copilotEmailLabel: 'Email Draft',
+        copyEmail: 'Copy',
+        deleteOperation: 'Delete',
+        doneBtn: 'Done',
+        modalNewTitle: 'New Operation / Client',
+        fieldCompany: 'Company *',
+        fieldContact: 'Contact Name *',
+        fieldEmail: 'Email',
+        fieldValue: 'Estimated Value (USD) *',
+        fieldStage: 'Initial Stage',
+        fieldOwner: 'Owner',
+        fieldTag: 'Category / Tag',
+        fieldNotes: 'Initial Notes',
+        cancelBtn: 'Cancel',
+        createBtn: 'Create Operation',
+        confirmBtn: 'Confirm',
+        confirmDeleteTitle: 'Delete Operation',
+        confirmDeleteMsg: 'Are you sure you want to permanently delete this operation from the database?',
+        confirmResetTitle: 'Reset Demo Data',
+        confirmResetMsg: 'This will restore the 7 international sample operations.',
+        toastMoved: 'Operation moved to',
+        toastResolved: 'SLA timer reset to 0 inactive days',
+        toastCreated: 'New operation saved successfully',
+        toastDeleted: 'Operation deleted',
+        toastReset: 'Demo dataset restored',
+        toastCopied: 'Email copied to clipboard',
+        toastCsv: 'CSV report downloaded'
+      }
+    };
+
+    /*************************************************************************
+     * 2. DETERMINISTIC LEAD SCORING & SLA ENGINE (MIRRORS PYTHON BACKEND)
+     *************************************************************************/
+    const ScoringEngine = {
+      STAGE_WEIGHTS: { lead: 15, negotiation: 28, active: 36, closed: 40 },
+
+      evaluate(raw) {
+        const value = Number(raw.value) || 0;
+        const stage = raw.stage || 'lead';
+        const days = Math.max(0, Number(raw.daysInactive) || 0);
+
+        const valuePoints = Math.min(45, Math.round((value / 45000) * 45));
+        const stagePoints = this.STAGE_WEIGHTS[stage] || 15;
+
+        let freshnessPoints = 15;
+        let slaPenalty = 0;
+        let slaStatus = 'ok';
+
+        if (stage !== 'closed') {
+          freshnessPoints = Math.max(0, 15 - days * 2);
+          if (days > 7) {
+            slaStatus = 'critical';
+            slaPenalty = (days - 4) * 6;
+          } else if (days > 4) {
+            slaStatus = 'warning';
+            slaPenalty = (days - 4) * 5;
+          }
+        }
+
+        const score = Math.max(5, Math.min(100, valuePoints + stagePoints + freshnessPoints - slaPenalty));
+        return {
+          ...raw,
+          score,
+          slaStatus,
+          isAtRisk: slaStatus === 'warning' || slaStatus === 'critical'
+        };
+      },
+
+      computeKpis(evaluated) {
+        const activeOps = evaluated.filter(d => d.stage !== 'closed');
+        const closedOps = evaluated.filter(d => d.stage === 'closed');
+        const activePipelineValue = activeOps.reduce((acc, d) => acc + (Number(d.value) || 0), 0);
+        const closedValue = closedOps.reduce((acc, d) => acc + (Number(d.value) || 0), 0);
+        const bottlenecks = activeOps.filter(d => d.isAtRisk);
+        const healthPct = activeOps.length ? Math.round(((activeOps.length - bottlenecks.length) / activeOps.length) * 100) : 100;
+        const avgScore = evaluated.length ? Math.round(evaluated.reduce((acc, d) => acc + d.score, 0) / evaluated.length) : 0;
+
+        return {
+          activePipelineValue,
+          closedValue,
+          bottleneckCount: bottlenecks.length,
+          healthPct,
+          avgScore
+        };
+      }
+    };
+
+    /*************************************************************************
+     * 3. DATA SERVICE LAYER (AUTO-CONNECTS TO PYTHON FASTAPI + LOCAL FALLBACK)
+     *************************************************************************/
+    const STORAGE_KEY = 'opspulse_ai_deals_v1';
+
+    const DataService = {
+      useBackend: false,
+      apiBase: '',
+
+      async init() {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1500);
+          const res = await fetch(`${this.apiBase}/api/v1/health`, { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            const info = await res.json();
+            if (info && info.engine === 'python-fastapi-sqlite') {
+              this.useBackend = true;
+              const opsRes = await fetch(`${this.apiBase}/api/v1/operations`);
+              if (opsRes.ok) {
+                const payload = await opsRes.json();
+                if (Array.isArray(payload.data)) {
+                  this.saveLocal(payload.data);
+                  return payload.data;
+                }
+              }
+            }
+          }
+        } catch (_err) {
+          this.useBackend = false;
+        }
+        return this.load();
+      },
+
+      load() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (err) {
+          console.warn('Local load fallback:', err);
+        }
+        return JSON.parse(JSON.stringify(INITIAL_DEALS));
+      },
+
+      saveLocal(deals) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(deals));
+        } catch (err) {
+          console.warn('Local save skipped:', err);
+        }
+      },
+
+      save(deals) {
+        this.saveLocal(deals);
+      },
+
+      async createDeal(newDeal) {
+        if (!this.useBackend) return newDeal;
+        try {
+          const res = await fetch(`${this.apiBase}/api/v1/operations`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newDeal)
+          });
+          if (res.ok) return await res.json();
+        } catch (err) {
+          console.warn('Python API create fallback:', err);
+        }
+        return newDeal;
+      },
+
+      async patchDeal(dealId, partialFields) {
+        if (!this.useBackend) return;
+        try {
+          await fetch(`${this.apiBase}/api/v1/operations/${encodeURIComponent(dealId)}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(partialFields)
+          });
+        } catch (err) {
+          console.warn('Python API patch fallback:', err);
+        }
+      },
+
+      async deleteDeal(dealId) {
+        if (!this.useBackend) return;
+        try {
+          await fetch(`${this.apiBase}/api/v1/operations/${encodeURIComponent(dealId)}`, {
+            method: 'DELETE'
+          });
+        } catch (err) {
+          console.warn('Python API delete fallback:', err);
+        }
+      },
+
+      async reset() {
+        if (this.useBackend) {
+          try {
+            const res = await fetch(`${this.apiBase}/api/v1/operations/reset`, { method: 'POST' });
+            if (res.ok) {
+              const payload = await res.json();
+              if (Array.isArray(payload.data)) {
+                this.saveLocal(payload.data);
+                return payload.data;
+              }
+            }
+          } catch (err) {
+            console.warn('Python API reset fallback:', err);
+          }
+        }
+        const fresh = JSON.parse(JSON.stringify(INITIAL_DEALS));
+        this.saveLocal(fresh);
+        return fresh;
+      }
+    };
+
+    /*************************************************************************
+     * 4. BILINGUAL COPILOT SERVICE (FASTAPI -> LOCAL RULE ENGINE FALLBACK)
+     *************************************************************************/
+    const CopilotService = {
+      async analyze(deal, outputLang, tone) {
+        if (DataService.useBackend) {
+          try {
+            const pyRes = await fetch(`${DataService.apiBase}/api/v1/copilot/analyze`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                operation_id: deal.id,
+                output_lang: outputLang,
+                tone: tone
+              })
+            });
+            if (pyRes.ok) return await pyRes.json();
+          } catch (err) {
+            console.warn('Python Copilot fallback:', err);
+          }
+        }
+
+        // Local fallback when running without backend
+        const ev = ScoringEngine.evaluate(deal);
+        const valStr = formatMoney(ev.value);
+        const firstName = (ev.contact || 'Team').split(' ')[0];
+        const preview = (ev.notes || 'next milestones').slice(0, 110);
+
+        if (outputLang === 'en') {
+          return {
+            summary: ev.isAtRisk
+              ? `${ev.company} (${valStr}) is flagged as ${ev.slaStatus.toUpperCase()} SLA risk after ${ev.daysInactive} inactive days (Score: ${ev.score}/100).`
+              : `${ev.company} (${valStr}) is advancing smoothly in '${ev.stage}' with a ${ev.score}/100 Lead Score.`,
+            nextAction: ev.isAtRisk
+              ? `Reach out to ${ev.contact} today proposing a focused 10-minute unblocking call.`
+              : `Confirm next milestone delivery dates with ${ev.contact}.`,
+            emailSubject: tone === 'urgent'
+              ? `Priority Check-in: Unblocking ${ev.company} next steps`
+              : `Quick sync on ${ev.company} — Next Steps`,
+            emailBody: `Hi ${firstName},\n\nFollowing up briefly on our ${ev.tag} workstream (${valStr}) — specifically: "${preview}".\n\nWould a quick 10-minute sync tomorrow work to align on next steps?\n\nBest regards,\n${ev.owner}`,
+            engine: 'Local Demo Engine'
+          };
+        }
+
+        return {
+          summary: ev.isAtRisk
+            ? `${ev.company} (${valStr}) presenta alerta SLA tras ${ev.daysInactive} días sin actividad (Score: ${ev.score}/100).`
+            : `${ev.company} (${valStr}) avanza de forma saludable en '${ev.stage}' con Lead Score de ${ev.score}/100.`,
+          nextAction: ev.isAtRisk
+            ? `Contactar hoy a ${ev.contact} proponiendo una llamada breve de 10 minutos para destrabar el avance.`
+            : `Confirmar el próximo entregable clave con ${ev.contact}.`,
+          emailSubject: tone === 'urgent'
+            ? `Prioridad: Destrabemos los próximos pasos con ${ev.company}`
+            : `Seguimiento rápido — Próximos pasos con ${ev.company}`,
+          emailBody: `Hola ${firstName},\n\nTe escribo brevemente sobre nuestra iniciativa de ${ev.tag} (${valStr}) —en particular: "${preview}".\n\n¿Te vendría bien una llamada rápida de 10 minutos mañana para alinear y avanzar?\n\nUn saludo cordial,\n${ev.owner}`,
+          engine: 'Local Demo Engine'
+        };
+      }
+    };
+
+    /*************************************************************************
+     * 5. APPLICATION STATE & HELPERS
+     *************************************************************************/
+    const state = {
+      lang: 'es',
+      view: 'kanban',
+      slaFilter: 'all',
+      deals: [],
+      activeDealId: null,
+      draggedId: null,
+      lastCopilotEmail: ''
+    };
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || key;
+    }
+
+    function formatMoney(num) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0
+      }).format(Number(num) || 0);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl border flex items-center gap-2 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    /*************************************************************************
+     * 6. RENDERING PIPELINE
+     *************************************************************************/
+    function applyTranslations() {
+      document.documentElement.lang = state.lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[state.lang][key]) el.textContent = I18N[state.lang][key];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (I18N[state.lang][key]) el.placeholder = I18N[state.lang][key];
+      });
+
+      const connBadge = document.getElementById('connection-badge-text');
+      if (connBadge && DataService.useBackend) {
+        connBadge.textContent = 'Python FastAPI + SQLite';
+      }
+
+      // Active language button styling
+      const esBtn = document.getElementById('btn-lang-es');
+      const enBtn = document.getElementById('btn-lang-en');
+      const activeCls = 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs';
+      const inactiveCls = 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200';
+      esBtn.className = `px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${state.lang === 'es' ? activeCls : inactiveCls}`;
+      enBtn.className = `px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${state.lang === 'en' ? activeCls : inactiveCls}`;
+    }
+
+    function getFilteredDeals(evaluated) {
+      const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      return evaluated.filter(d => {
+        if (state.slaFilter === 'risk' && !d.isAtRisk) return false;
+        if (state.slaFilter === 'critical' && d.slaStatus !== 'critical') return false;
+        if (q) {
+          const hay = `${d.company} ${d.contact} ${d.tag} ${d.id} ${d.owner}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderKpis(kpis) {
+      const healthColor = kpis.healthPct >= 80 ? 'text-emerald-500' : kpis.healthPct >= 60 ? 'text-amber-500' : 'text-rose-500';
+      const alertColor = kpis.bottleneckCount === 0 ? 'text-emerald-500' : 'text-rose-500';
+
+      document.getElementById('kpi-grid').innerHTML = `
+        <div class="bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">${t('kpiPipeline')}</p>
+            <p class="text-2xl font-extrabold tracking-tight mt-1">${formatMoney(kpis.activePipelineValue)}</p>
+            <p class="text-[11px] text-slate-400 mt-1">${t('kpiPipelineSub')}</p>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+            <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">${t('kpiHealth')}</p>
+            <p class="text-2xl font-extrabold tracking-tight mt-1 ${healthColor}">${kpis.healthPct}%</p>
+            <p class="text-[11px] text-slate-400 mt-1">${t('kpiHealthSub')}</p>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+            <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">${t('kpiBottlenecks')}</p>
+            <p class="text-2xl font-extrabold tracking-tight mt-1 ${alertColor}">${kpis.bottleneckCount}</p>
+            <p class="text-[11px] text-slate-400 mt-1">${t('kpiBottlenecksSub')}</p>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">${t('kpiClosed')}</p>
+            <p class="text-2xl font-extrabold tracking-tight mt-1 text-emerald-500">${formatMoney(kpis.closedValue)}</p>
+            <p class="text-[11px] text-slate-400 mt-1">${t('kpiClosedSub')} <span class="font-semibold text-indigo-400">${kpis.avgScore}/100</span></p>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-violet-500/10 text-violet-500 flex items-center justify-center">
+            <i data-lucide="trophy" class="w-5 h-5"></i>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKanban(filtered) {
+      const board = document.getElementById('view-kanban');
+      board.innerHTML = STAGES.map((stage, stageIdx) => {
+        const colDeals = filtered
+          .filter(d => d.stage === stage.id)
+          .sort((a, b) => b.score - a.score);
+        const colTotal = colDeals.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
+
+        const cardsHtml = colDeals.length
+          ? colDeals.map(deal => {
+              const borderHighlight =
+                deal.slaStatus === 'critical'
+                  ? 'border-l-4 border-l-rose-500'
+                  : deal.slaStatus === 'warning'
+                  ? 'border-l-4 border-l-amber-500'
+                  : 'border-l-4 border-l-transparent';
+
+              const slaChip =
+                deal.slaStatus === 'critical'
+                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400">${deal.daysInactive}${t('daysNoAct')}</span>`
+                  : deal.slaStatus === 'warning'
+                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">${deal.daysInactive}${t('daysNoAct')}</span>`
+                  : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">${t('onTrack')}</span>`;
+
+              const scoreBadgeColor =
+                deal.score >= 75
+                  ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30'
+                  : deal.score >= 50
+                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                  : 'bg-rose-500/10 text-rose-500 border-rose-500/25';
+
+              const prevStage = STAGES[stageIdx - 1]?.id;
+              const nextStage = STAGES[stageIdx + 1]?.id;
+
+              return `
+                <article
+                  draggable="true"
+                  ondragstart="handleDragStart(event, '${deal.id}')"
+                  ondragend="handleDragEnd(event)"
+                  onclick="openDrawer('${deal.id}')"
+                  class="group cursor-pointer rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 ${borderHighlight} p-3.5 shadow-xs hover:shadow-md hover:border-indigo-500/40 transition-all space-y-2.5"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <span class="text-[10px] font-mono text-slate-400">${escapeHtml(deal.id)} · ${escapeHtml(deal.tag)}</span>
+                      <h4 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate group-hover:text-indigo-500 transition-colors">${escapeHtml(deal.company)}</h4>
+                    </div>
+                    <span title="Lead Score" class="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border ${scoreBadgeColor}">
+                      ${deal.score}
+                    </span>
+                  </div>
+
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
+                    <i data-lucide="user" class="w-3 h-3 shrink-0"></i>
+                    <span>${escapeHtml(deal.contact)}</span>
+                  </p>
+
+                  <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                    <span class="font-bold text-xs text-slate-800 dark:text-slate-200">${formatMoney(deal.value)}</span>
+                    ${slaChip}
+                  </div>
+
+                  <div class="flex items-center justify-between pt-1 opacity-85">
+                    <span class="text-[10px] text-slate-400 truncate">${escapeHtml(deal.owner)}</span>
+                    <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                      ${prevStage ? `<button onclick="moveDealStage('${deal.id}', '${prevStage}')" title="Move Left" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-500"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>` : ''}
+                      ${nextStage ? `<button onclick="moveDealStage('${deal.id}', '${nextStage}')" title="Move Right" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-500"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>` : ''}
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join('')
+          : `<div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-6 text-center text-xs text-slate-400">${t('emptyCol')}</div>`;
+
+        return `
+          <div
+            class="kanban-dropzone rounded-2xl bg-slate-100/70 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/80 p-3 flex flex-col gap-3 min-h-[340px] transition-colors"
+            ondragover="handleDragOver(event)"
+            ondragleave="handleDragLeave(event)"
+            ondrop="handleDrop(event, '${stage.id}')"
+          >
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${stage.dot}"></span>
+                <h3 class="font-bold text-xs uppercase tracking-wide text-slate-700 dark:text-slate-200">${t(stage.i18nKey)}</h3>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">${colDeals.length}</span>
+              </div>
+              <span class="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400">${formatMoney(colTotal)}</span>
+            </div>
+            <div class="space-y-2.5 flex-1">
+              ${cardsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAnalytics(evaluated) {
+      const grandTotal = evaluated.reduce((s, d) => s + (Number(d.value) || 0), 0) || 1;
+
+      // Stage distribution bars
+      document.getElementById('analytics-stage-bars').innerHTML = STAGES.map(st => {
+        const items = evaluated.filter(d => d.stage === st.id);
+        const val = items.reduce((s, d) => s + (Number(d.value) || 0), 0);
+        const pct = Math.round((val / grandTotal) * 100);
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${st.dot}"></span>
+                ${t(st.i18nKey)} <span class="text-slate-400 font-normal">(${items.length})</span>
+              </span>
+              <span class="font-mono font-semibold">${formatMoney(val)} <span class="text-slate-400">(${pct}%)</span></span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full ${st.dot} transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Priority ranking
+      const ranked = [...evaluated].sort((a, b) => b.score - a.score).slice(0, 5);
+      document.getElementById('analytics-score-ranking').innerHTML = ranked.map((d, i) => `
+        <div onclick="openDrawer('${d.id}')" class="cursor-pointer flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 hover:bg-indigo-500/5 border border-slate-200/70 dark:border-slate-800 transition-colors">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-6 h-6 rounded-md bg-indigo-500/15 text-indigo-500 font-mono font-bold text-xs flex items-center justify-center shrink-0">#${i + 1}</span>
+            <div class="min-w-0">
+              <p class="font-semibold text-xs truncate">${escapeHtml(d.company)}</p>
+              <p class="text-[11px] text-slate-400 truncate">${escapeHtml(d.contact)} · ${formatMoney(d.value)}</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-md font-mono font-bold text-xs bg-indigo-600/15 text-indigo-500">${d.score}/100</span>
+        </div>
+      `).join('');
+
+      // Bottleneck table
+      const bottlenecks = evaluated.filter(d => d.isAtRisk).sort((a, b) => b.daysInactive - a.daysInactive);
+      const tbody = document.getElementById('analytics-bottleneck-tbody');
+      if (!bottlenecks.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-emerald-500 font-medium">${t('noBottlenecks')}</td></tr>`;
+      } else {
+        tbody.innerHTML = bottlenecks.map(d => {
+          const stObj = STAGES.find(s => s.id === d.stage);
+          return `
+            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+              <td class="py-3 px-4">
+                <button onclick="openDrawer('${d.id}')" class="text-left hover:text-indigo-500">
+                  <p class="font-semibold">${escapeHtml(d.company)}</p>
+                  <p class="text-[11px] text-slate-400 font-mono">${escapeHtml(d.id)} · ${escapeHtml(d.contact)}</p>
+                </button>
+              </td>
+              <td class="py-3 px-4">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${stObj ? stObj.badge : ''}">${stObj ? t(stObj.i18nKey) : d.stage}</span>
+              </td>
+              <td class="py-3 px-4 font-mono font-semibold">${formatMoney(d.value)}</td>
+              <td class="py-3 px-4">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${d.slaStatus === 'critical' ? 'bg-rose-500/15 text-rose-500' : 'bg-amber-500/15 text-amber-500'}">
+                  ${d.daysInactive} ${t('daysNoAct')}
+                </span>
+              </td>
+              <td class="py-3 px-4 font-mono font-bold">${d.score}/100</td>
+              <td class="py-3 px-4 text-right">
+                <button onclick="quickResolveSla('${d.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 transition-colors">
+                  ${t('markContacted')}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderApiPreview(evaluated, kpis) {
+      const statusEl = document.getElementById('api-engine-status');
+      statusEl.textContent = DataService.useBackend ? 'CONNECTED: python-fastapi-sqlite' : 'STANDALONE DEMO MODE';
+      const samplePayload = {
+        status: 'ok',
+        service: 'opspulse-fastapi-backend',
+        version: '1.0.0',
+        kpis,
+        count: evaluated.length,
+        data: evaluated.slice(0, 2)
+      };
+      document.getElementById('api-json-preview').textContent = JSON.stringify(samplePayload, null, 2);
+    }
+
+    function renderDrawerIfOpen(evaluated) {
+      if (!state.activeDealId) return;
+      const deal = evaluated.find(d => d.id === state.activeDealId);
+      if (!deal) {
+        closeDrawer();
+        return;
+      }
+      document.getElementById('drawer-id').textContent = deal.id;
+      document.getElementById('drawer-company').textContent = deal.company;
+      document.getElementById('drawer-contact-line').textContent = `${deal.contact} · ${deal.email}`;
+      document.getElementById('drawer-score').textContent = `${deal.score}/100`;
+      document.getElementById('drawer-value').textContent = formatMoney(deal.value);
+      document.getElementById('drawer-days').textContent = `${deal.daysInactive}d`;
+      document.getElementById('drawer-stage-select').value = deal.stage;
+      document.getElementById('drawer-owner-input').value = deal.owner;
+      document.getElementById('drawer-notes-input').value = deal.notes;
+
+      const slaBadge = document.getElementById('drawer-sla-badge');
+      if (deal.slaStatus === 'critical') {
+        slaBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-500';
+        slaBadge.textContent = t('slaCritical');
+      } else if (deal.slaStatus === 'warning') {
+        slaBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500';
+        slaBadge.textContent = t('slaWarning');
+      } else {
+        slaBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500';
+        slaBadge.textContent = t('slaOk');
+      }
+    }
+
+    function updateToolbarStyles() {
+      // View tabs
+      ['kanban', 'analytics', 'api'].forEach(v => {
+        const btn = document.getElementById(`tab-${v}`);
+        const viewEl = document.getElementById(`view-${v}`);
+        const isActive = state.view === v;
+        btn.className = isActive
+          ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs transition-all'
+          : 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap text-slate-500 hover:text-slate-900 dark:hover:text-slate-200 transition-all';
+        viewEl.classList.toggle('hidden', !isActive);
+      });
+
+      document.getElementById('kanban-controls').classList.toggle('hidden', state.view !== 'kanban');
+
+      // Filter chips
+      ['all', 'risk', 'critical'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        const active = state.slaFilter === f;
+        btn.className = active
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center gap-1 transition-colors'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 transition-colors';
+      });
+    }
+
+    function renderAll() {
+      applyTranslations();
+      updateToolbarStyles();
+
+      const evaluated = state.deals.map(d => ScoringEngine.evaluate(d));
+      const kpis = ScoringEngine.computeKpis(evaluated);
+      const filtered = getFilteredDeals(evaluated);
+
+      renderKpis(kpis);
+      renderKanban(filtered);
+      renderAnalytics(evaluated);
+      renderApiPreview(evaluated, kpis);
+      renderDrawerIfOpen(evaluated);
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    /*************************************************************************
+     * 7. INTERACTIONS, DRAG & DROP, DRAWER, COPILOT & CRUD
+     *************************************************************************/
+    function setLanguage(lang) {
+      state.lang = lang;
+      renderAll();
+    }
+
+    function setView(view) {
+      state.view = view;
+      renderAll();
+    }
+
+    function setSlaFilter(filter) {
+      state.slaFilter = filter;
+      renderAll();
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      const icon = document.getElementById('theme-icon');
+      icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleDragStart(event, dealId) {
+      state.draggedId = dealId;
+      event.dataTransfer.setData('text/plain', dealId);
+      event.currentTarget.classList.add('card-dragging');
+    }
+
+    function handleDragEnd(event) {
+      event.currentTarget.classList.remove('card-dragging');
+      document.querySelectorAll('.kanban-dropzone').forEach(el => el.classList.remove('drag-over'));
+    }
+
+    function handleDragOver(event) {
+      event.preventDefault();
+      event.currentTarget.classList.add('drag-over');
+    }
+
+    function handleDragLeave(event) {
+      event.currentTarget.classList.remove('drag-over');
+    }
+
+    function handleDrop(event, targetStage) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('drag-over');
+      const dealId = event.dataTransfer.getData('text/plain') || state.draggedId;
+      if (dealId) moveDealStage(dealId, targetStage);
+    }
+
+    function moveDealStage(dealId, targetStage) {
+      const idx = state.deals.findIndex(d => d.id === dealId);
+      if (idx === -1 || state.deals[idx].stage === targetStage) return;
+
+      state.deals[idx].stage = targetStage;
+      const patch = { stage: targetStage };
+      if (targetStage === 'closed') {
+        state.deals[idx].daysInactive = 0;
+        patch.daysInactive = 0;
+      }
+      DataService.save(state.deals);
+      DataService.patchDeal(dealId, patch);
+      renderAll();
+
+      const stageObj = STAGES.find(s => s.id === targetStage);
+      showToast(`${t('toastMoved')} "${stageObj ? t(stageObj.i18nKey) : targetStage}"`, 'success');
+    }
+
+    function quickResolveSla(dealId) {
+      const idx = state.deals.findIndex(d => d.id === dealId);
+      if (idx === -1) return;
+      state.deals[idx].daysInactive = 0;
+      DataService.save(state.deals);
+      DataService.patchDeal(dealId, { daysInactive: 0 });
+      renderAll();
+      showToast(t('toastResolved'), 'success');
+    }
+
+    function openDrawer(dealId) {
+      state.activeDealId = dealId;
+      document.getElementById('copilot-result').classList.add('hidden');
+      document.getElementById('copilot-engine-badge').classList.add('hidden');
+      document.getElementById('deal-drawer-backdrop').classList.remove('hidden');
+      const drawer = document.getElementById('deal-drawer');
+      drawer.classList.remove('hidden');
+      drawer.classList.add('flex', 'drawer-enter');
+      renderAll();
+    }
+
+    function closeDrawer() {
+      state.activeDealId = null;
+      document.getElementById('deal-drawer-backdrop').classList.add('hidden');
+      const drawer = document.getElementById('deal-drawer');
+      drawer.classList.add('hidden');
+      drawer.classList.remove('flex', 'drawer-enter');
+    }
+
+    function updateActiveDealField(field, value) {
+      const idx = state.deals.findIndex(d => d.id === state.activeDealId);
+      if (idx === -1) return;
+      state.deals[idx][field] = value;
+      DataService.save(state.deals);
+      DataService.patchDeal(state.activeDealId, { [field]: value });
+      renderAll();
+    }
+
+    function adjustActiveDealDays(delta) {
+      const idx = state.deals.findIndex(d => d.id === state.activeDealId);
+      if (idx === -1) return;
+      const nextDays = Math.max(0, (Number(state.deals[idx].daysInactive) || 0) + delta);
+      state.deals[idx].daysInactive = nextDays;
+      DataService.save(state.deals);
+      DataService.patchDeal(state.activeDealId, { daysInactive: nextDays });
+      renderAll();
+    }
+
+    async function runCopilot() {
+      const deal = state.deals.find(d => d.id === state.activeDealId);
+      if (!deal) return;
+
+      const btn = document.getElementById('btn-run-copilot');
+      const outLang = document.getElementById('copilot-lang').value;
+      const tone = document.getElementById('copilot-tone').value;
+
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+      btn.querySelector('span').textContent = t('copilotLoading');
+
+      const result = await CopilotService.analyze(deal, outLang, tone);
+
+      document.getElementById('copilot-summary').textContent = result.summary;
+      document.getElementById('copilot-next').textContent = result.nextAction;
+      document.getElementById('copilot-subject').textContent = `Subject: ${result.emailSubject}`;
+      document.getElementById('copilot-body').textContent = result.emailBody;
+      state.lastCopilotEmail = `Subject: ${result.emailSubject}\n\n${result.emailBody}`;
+
+      const badge = document.getElementById('copilot-engine-badge');
+      if (result.engine) {
+        badge.textContent = result.engine;
+        badge.classList.remove('hidden');
+      }
+      document.getElementById('copilot-result').classList.remove('hidden');
+
+      btn.disabled = false;
+      btn.classList.remove('opacity-70');
+      btn.querySelector('span').textContent = t('copilotBtn');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function copyCopilotEmail() {
+      if (!state.lastCopilotEmail) return;
+      navigator.clipboard?.writeText(state.lastCopilotEmail).then(() => {
+        showToast(t('toastCopied'), 'success');
+      });
+    }
+
+    function openNewDealModal() {
+      const modal = document.getElementById('new-deal-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeNewDealModal() {
+      const modal = document.getElementById('new-deal-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function handleCreateDeal(event) {
+      event.preventDefault();
+      const newId = `OPS-${Math.floor(1060 + Math.random() * 8900)}`;
+      const newDeal = {
+        id: newId,
+        company: document.getElementById('input-company').value.trim(),
+        contact: document.getElementById('input-contact').value.trim(),
+        email: document.getElementById('input-email').value.trim() || 'contact@client.io',
+        value: Number(document.getElementById('input-value').value) || 5000,
+        stage: document.getElementById('input-stage').value,
+        daysInactive: 0,
+        owner: document.getElementById('input-owner').value.trim() || 'Alejandro Arcila',
+        tag: document.getElementById('input-tag').value.trim() || 'Enterprise',
+        notes: document.getElementById('input-notes').value.trim() || 'New operation created via OpsPulse Command Center.'
+      };
+
+      const savedDeal = await DataService.createDeal(newDeal);
+      state.deals.unshift(savedDeal);
+      DataService.save(state.deals);
+      document.getElementById('new-deal-form').reset();
+      document.getElementById('input-value').value = 12500;
+      document.getElementById('input-owner').value = 'Alejandro Arcila';
+      document.getElementById('input-tag').value = 'Enterprise';
+
+      closeNewDealModal();
+      state.view = 'kanban';
+      renderAll();
+      showToast(t('toastCreated'), 'success');
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, msg, onConfirm) {
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      confirmCallback = null;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      const fn = confirmCallback;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    });
+
+    function requestDeleteActiveDeal() {
+      openConfirmModal(t('confirmDeleteTitle'), t('confirmDeleteMsg'), () => {
+        const deletedId = state.activeDealId;
+        state.deals = state.deals.filter(d => d.id !== deletedId);
+        DataService.save(state.deals);
+        DataService.deleteDeal(deletedId);
+        closeDrawer();
+        renderAll();
+        showToast(t('toastDeleted'), 'info');
+      });
+    }
+
+    function resetDemoData() {
+      openConfirmModal(t('confirmResetTitle'), t('confirmResetMsg'), async () => {
+        state.deals = await DataService.reset();
+        state.slaFilter = 'all';
+        document.getElementById('search-input').value = '';
+        renderAll();
+        showToast(t('toastReset'), 'info');
+      });
+    }
+
+    function exportToCSV() {
+      if (DataService.useBackend) {
+        const link = document.createElement('a');
+        link.href = `${DataService.apiBase}/api/v1/reports/export.csv`;
+        link.download = `opspulse_python_report_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast(t('toastCsv'), 'success');
+        return;
+      }
+
+      const evaluated = state.deals.map(d => ScoringEngine.evaluate(d));
+      const headers = ['ID', 'Company', 'Contact', 'Email', 'Stage', 'Value_USD', 'Days_Inactive', 'Lead_Score', 'SLA_Status', 'Owner', 'Category'];
+      const rows = evaluated.map(d =>
+        [d.id, d.company, d.contact, d.email, d.stage, d.value, d.daysInactive, d.score, d.slaStatus, d.owner, d.tag]
+          .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`)
+          .join(',')
+      );
+      const csvContent = '\ufeff' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `opspulse_report_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(t('toastCsv'), 'success');
+    }
+
+    // Boot App
+    window.onload = async () => {
+      state.deals = await DataService.init();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
